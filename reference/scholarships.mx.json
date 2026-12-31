@@ -1,0 +1,5 @@
+{
+  "_nota": "Lista de referencia verificada por humanos (becas para estudiantes de México). VACÍA a propósito: la llenan los compañeros con un mentor, con enlace oficial y fecha de consulta. No la rellenes de memoria.",
+  "_esquema": { "id": "string único", "name": "nombre oficial", "aliases": ["otros nombres"], "country": "país de origen del estudiante", "entity": "institución que la ofrece", "url": "enlace oficial", "checked_on": "AAAA-MM-DD" },
+  "items": []
+}
