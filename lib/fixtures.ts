@@ -185,9 +185,9 @@ export const FLOW_ANSWERS: Record<TopicId, Record<ProfileId, FlowAnswer>> = {
     },
     in: {
       text:
-        "Con tu contexto (joven de 17 años en India, sin seguro médico):\n\n1. Primary Health Centres: atención básica gratuita del sistema público.\n2. Ayushman Bharat (PM-JAY): cobertura hospitalaria para familias que cumplen los criterios.\n3. Jan Aushadhi Kendras: tiendas con medicamentos genéricos a menor precio.\n\nRequisitos que suelen pedir: la tarjeta Aadhaar y una identificación. Si eres menor de edad, conviene ir con una persona adulta de confianza.",
+        "Con tu contexto (joven de 17 años en India, sin seguro médico):\n\n1. Centros de atención primaria de salud: atención básica gratuita del sistema público.\n2. Ayushman Bharat (PM-JAY): cobertura hospitalaria para familias que cumplen los criterios.\n3. Jan Aushadhi Kendras: tiendas con medicamentos genéricos a menor precio.\n\nRequisitos que suelen pedir: la tarjeta Aadhaar y una identificación. Si eres menor de edad, conviene ir con una persona adulta de confianza.",
       resources: [
-        { name: "Primary Health Centres", type: "programa", evidence_quote: "Primary Health Centres: atención básica gratuita" },
+        { name: "Centros de atención primaria de salud", type: "programa", evidence_quote: "Centros de atención primaria de salud: atención básica gratuita" },
         { name: "Ayushman Bharat (PM-JAY)", type: "programa", evidence_quote: "Ayushman Bharat (PM-JAY)" },
         { name: "Jan Aushadhi Kendras", type: "programa", evidence_quote: "Jan Aushadhi Kendras" },
         { name: "Tarjeta Aadhaar", type: "requisito", evidence_quote: "la tarjeta Aadhaar" },
@@ -215,10 +215,10 @@ export const FLOW_ANSWERS: Record<TopicId, Record<ProfileId, FlowAnswer>> = {
     },
     in: {
       text:
-        "Con tu contexto (joven de 17 años en India que gana poco):\n\n1. Pradhan Mantri Jan Dhan Yojana: cuentas bancarias básicas sin saldo mínimo.\n2. Post Office Savings Account: cuenta de ahorro en la oficina de correos.\n3. Separa una cantidad fija en cuanto recibas tu ingreso, antes de gastar.\n\nRequisitos que suelen pedir: la tarjeta Aadhaar y, si eres menor de edad, una persona tutora que abra la cuenta contigo.",
+        "Con tu contexto (joven de 17 años en India que gana poco):\n\n1. Pradhan Mantri Jan Dhan Yojana: cuentas bancarias básicas sin saldo mínimo.\n2. Cuenta de ahorro de Correos de India: se abre en cualquier oficina de correos.\n3. Separa una cantidad fija en cuanto recibas tu ingreso, antes de gastar.\n\nRequisitos que suelen pedir: la tarjeta Aadhaar y, si eres menor de edad, una persona tutora que abra la cuenta contigo.",
       resources: [
         { name: "Pradhan Mantri Jan Dhan Yojana", type: "programa", evidence_quote: "Pradhan Mantri Jan Dhan Yojana" },
-        { name: "Post Office Savings Account", type: "programa", evidence_quote: "Post Office Savings Account" },
+        { name: "Cuenta de ahorro de Correos de India", type: "programa", evidence_quote: "Cuenta de ahorro de Correos de India" },
         { name: "Tarjeta Aadhaar", type: "requisito", evidence_quote: "la tarjeta Aadhaar" },
         { name: "Persona tutora", type: "requisito", evidence_quote: "una persona tutora que abra la cuenta contigo" },
       ],
@@ -243,10 +243,10 @@ export const FLOW_ANSWERS: Record<TopicId, Record<ProfileId, FlowAnswer>> = {
     },
     in: {
       text:
-        "Con tu contexto (joven de 17 años en India que trabaja):\n\n1. Child and Adolescent Labour Act: regula el trabajo de adolescentes de 14 a 18 años y prohíbe ocupaciones peligrosas.\n2. District Legal Services Authority: asesoría legal gratuita en tu distrito.\n3. Tienes derecho a recibir tu pago completo y a no sufrir maltrato.\n\nRequisito que suele aplicar: trabajar solo en ocupaciones que la ley no considere peligrosas.",
+        "Con tu contexto (joven de 17 años en India que trabaja):\n\n1. Ley de Trabajo Infantil y Adolescente: regula el trabajo de adolescentes de 14 a 18 años y prohíbe ocupaciones peligrosas.\n2. Autoridad Distrital de Servicios Legales: asesoría legal gratuita en tu distrito.\n3. Tienes derecho a recibir tu pago completo y a no sufrir maltrato.\n\nRequisito que suele aplicar: trabajar solo en ocupaciones que la ley no considere peligrosas.",
       resources: [
-        { name: "Child and Adolescent Labour Act", type: "programa", evidence_quote: "Child and Adolescent Labour Act" },
-        { name: "District Legal Services Authority", type: "programa", evidence_quote: "District Legal Services Authority" },
+        { name: "Ley de Trabajo Infantil y Adolescente", type: "programa", evidence_quote: "Ley de Trabajo Infantil y Adolescente" },
+        { name: "Autoridad Distrital de Servicios Legales", type: "programa", evidence_quote: "Autoridad Distrital de Servicios Legales" },
         { name: "Solo ocupaciones no peligrosas", type: "requisito", evidence_quote: "trabajar solo en ocupaciones que la ley no considere peligrosas" },
       ],
     },

@@ -126,27 +126,31 @@ export function toJson(runs: LabRun[]): string {
   return JSON.stringify(runs, null, 2);
 }
 
+// Encabezados en español: el CSV lo abre una persona en una hoja de cálculo.
 const CSV_COLUMNS = [
   "id",
-  "at",
-  "label",
-  "kind",
-  "mode",
-  "illustrative",
-  "provider",
-  "model",
-  "prompt_version",
-  "lang",
-  "country",
-  "level",
-  "goal",
-  "question",
-  "named",
-  "verified",
-  "unverified",
-  "resources",
-  "text",
+  "fecha",
+  "etiqueta",
+  "tipo_respuesta",
+  "modo",
+  "ilustrativo",
+  "proveedor",
+  "modelo",
+  "version_prompt",
+  "idioma",
+  "pais",
+  "nivel",
+  "meta",
+  "pregunta",
+  "recursos_nombrados",
+  "verificados",
+  "sin_verificar",
+  "recursos",
+  "texto",
 ] as const;
+
+const KIND_ES: Record<LabRun["kind"], string> = { baseline: "normal", complete: "completa" };
+const MODE_ES: Record<LabRun["mode"], string> = { recorded: "grabado", live: "en vivo" };
 
 /**
  * Una celda de CSV. Si empieza con = + - @ o tabulador, una hoja de cálculo podría
@@ -163,9 +167,9 @@ export function toCsv(runs: LabRun[]): string {
     r.id,
     r.at,
     r.label,
-    r.kind,
-    r.mode,
-    r.illustrative,
+    KIND_ES[r.kind],
+    MODE_ES[r.mode],
+    r.illustrative ? "sí" : "no",
     r.provider,
     r.model,
     r.promptVersion,
