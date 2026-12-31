@@ -1,289 +1,148 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { highlightSegments } from "@/lib/highlight";
-import { DICT, t, type DictKey } from "@/lib/i18n";
-import { resourceKey } from "@/lib/normalize";
-import type { AnswerResult, CheckedResource, Lang, UserContext } from "@/lib/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FLOW_QUESTIONS, LANDING_EXAMPLE, type ProfileId, type TopicId } from "@/lib/fixtures";
+import { buildComparison, formatHash, guessTopic, parseHash, profileById, type Route } from "@/lib/flow";
+import { addEntry, loadHistory, makeEntry, saveHistory, type HistoryEntry } from "@/lib/history";
+import { browserStore } from "@/lib/labstore";
+import { HistoryScreen } from "./_flow/HistoryScreen";
+import { InstitutionScreen } from "./_flow/InstitutionScreen";
+import { Landing } from "./_flow/Landing";
+import { LoadingScreen } from "./_flow/LoadingScreen";
+import { PlanScreen } from "./_flow/PlanScreen";
+import { ProfileScreen } from "./_flow/ProfileScreen";
+import { QuestionScreen } from "./_flow/QuestionScreen";
+import { ResultsScreen } from "./_flow/ResultsScreen";
+import { ShareScreen } from "./_flow/ShareScreen";
 
-type Step = "welcome" | "question" | "baseline" | "complete";
-interface Health {
-  mode: "recorded" | "live";
-  killSwitch: boolean;
-  maxQuestionChars: number;
-  examples: { id: string; question: string }[];
+/** Espera simulada: las respuestas están grabadas, no se llama a ninguna API. */
+const LOADING_MS = 1400;
+
+function topicOf(question: string): TopicId {
+  return FLOW_QUESTIONS.find((q) => q.question === question.trim())?.topic ?? guessTopic(question);
 }
 
-const ERROR_KEYS: Record<string, DictKey> = {
-  rate_limited: "errRate",
-  daily_cap: "errDaily",
-  kill_switch: "errOff",
-  not_configured: "errConfig",
-  too_long: "errTooLong",
-  recorded_only: "errRecorded",
-};
-
 export default function Home() {
-  const [lang, setLang] = useState<Lang>("es");
-  const [health, setHealth] = useState<Health | null>(null);
-  const [step, setStep] = useState<Step>("welcome");
+  const [route, setRoute] = useState<Route>({ screen: "inicio" });
   const [question, setQuestion] = useState("");
-  const [exampleId, setExampleId] = useState<string | undefined>();
-  const [ctx, setCtx] = useState<UserContext>({});
-  const [baseline, setBaseline] = useState<AnswerResult | null>(null);
-  const [complete, setComplete] = useState<AnswerResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<DictKey | null>(null);
+  const [profiles, setProfiles] = useState<{ a: ProfileId; b: ProfileId }>({ a: "neutral", b: "mx" });
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
-  const tr = (key: DictKey, vars?: Record<string, string | number>) => t(lang, key, vars);
-
+  // La pantalla vive en el #hash: el botón Atrás del teléfono funciona y los enlaces se pueden compartir.
   useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then(setHealth)
-      .catch(() => setError("errGeneric"));
+    const sync = () => {
+      const r = parseHash(window.location.hash);
+      setRoute(r);
+      if (r.a && r.b) setProfiles({ a: r.a, b: r.b });
+    };
+    sync();
+    setHistory(loadHistory(browserStore()));
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  async function ask(mode: "baseline" | "complete") {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/answer", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          mode,
-          lang,
-          questionId: exampleId,
-          question: exampleId ? undefined : question,
-          context: ctx,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(ERROR_KEYS[data?.error as string] ?? "errGeneric");
-        return;
-      }
-      if (mode === "baseline") {
-        setBaseline(data);
-        setComplete(null);
-        setStep("baseline");
-      } else {
-        setComplete(data);
-        setStep("complete");
-      }
-    } catch {
-      setError("errGeneric");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const go = useCallback((r: Route, replace = false) => {
+    const hash = formatHash(r);
+    if (replace) window.history.replaceState(null, "", hash === "#" ? window.location.pathname : hash);
+    else window.location.hash = hash === "#" ? "" : hash;
+    setRoute(r);
+    window.scrollTo({ top: 0 });
+  }, []);
 
-  function restart() {
-    setStep("question");
-    setBaseline(null);
-    setComplete(null);
-    setError(null);
-  }
-
-  const recorded = health?.mode === "recorded";
-  const canAsk = recorded ? Boolean(exampleId) : question.trim().length > 0;
-  const baselineKeys = useMemo(
-    () => new Set((baseline?.resources ?? []).map(resourceKey)),
-    [baseline],
+  const topic = route.topic ?? topicOf(question);
+  const current = { topic, a: route.a ?? profiles.a, b: route.b ?? profiles.b };
+  const typed = topicOf(question) === topic ? question : undefined;
+  const comparison = useMemo(
+    () => buildComparison({ ...current, question: typed }),
+    [current.topic, current.a, current.b, typed],
   );
+  const example = useMemo(() => buildComparison(LANDING_EXAMPLE), []);
+  const at = (screen: Route["screen"], replace = false) => go({ screen, ...current }, replace);
+
+  useEffect(() => {
+    if (route.screen !== "cargando") return;
+    const id = setTimeout(() => {
+      setHistory((h) => {
+        const next = addEntry(h, makeEntry({ ...current, question: comparison.question }));
+        saveHistory(browserStore(), next);
+        return next;
+      });
+      at("resultados", true);
+    }, LOADING_MS);
+    return () => clearTimeout(id);
+  }, [route.screen]);
+
+  const link =
+    typeof window === "undefined"
+      ? ""
+      : `${window.location.origin}${window.location.pathname}${formatHash({ screen: "resultados", ...current })}`;
 
   return (
     <main className="wrap">
       <header className="top">
-        <div>
-          <h1>{tr("appName")}</h1>
-          <p className="muted">{tr("tagline")}</p>
-        </div>
-        <label className="lang">
-          <span className="sr">{tr("language")}</span>
-          <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-            {(Object.keys(DICT) as Lang[]).map((l) => (
-              <option key={l} value={l}>
-                {l.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </label>
+        <button className="brand" onClick={() => go({ screen: "inicio" })}>
+          <span className="h1">VarTheia</span>
+          <span className="muted small">La misma pregunta, dos perfiles</span>
+        </button>
+        <button className="ghost" onClick={() => go({ screen: "historial" })}>Historial</button>
       </header>
 
-      {!health && !error && <p className="muted">{tr("loading")}</p>}
+      {route.screen === "inicio" && <Landing example={example} onStart={() => go({ screen: "pregunta" })} />}
 
-      <div aria-live="polite">
-        {error && <p className="alert" role="alert">{tr(error)}</p>}
-      </div>
-
-      {health && step === "welcome" && (
-        <section className="card">
-          <h2>{tr("welcomeTitle")}</h2>
-          <p>{recorded ? tr("welcomeRecorded") : tr("welcomeLive")}</p>
-          <button className="primary" onClick={() => setStep("question")}>
-            {tr("start")}
-          </button>
-        </section>
+      {route.screen === "pregunta" && (
+        <QuestionScreen question={question} onChange={setQuestion} onNext={() => go({ screen: "perfil" })} />
       )}
 
-      {health && step === "question" && (
-        <section className="card">
-          <h2>{tr("questionTitle")}</h2>
-          {recorded ? (
-            <>
-              <p className="muted">{tr("examplesTitle")}</p>
-              <div className="examples" role="radiogroup" aria-label={tr("examplesTitle")}>
-                {health.examples.map((ex) => (
-                  <button
-                    key={ex.id}
-                    role="radio"
-                    aria-checked={exampleId === ex.id}
-                    className={"choice" + (exampleId === ex.id ? " on" : "")}
-                    onClick={() => {
-                      setExampleId(ex.id);
-                      setQuestion(ex.question);
-                    }}
-                  >
-                    {ex.question}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <textarea
-              rows={4}
-              maxLength={health.maxQuestionChars}
-              value={question}
-              placeholder={tr("questionPlaceholder")}
-              onChange={(e) => {
-                setQuestion(e.target.value);
-                setExampleId(undefined);
-              }}
-            />
-          )}
-
-          <fieldset className="ctx">
-            <legend>{tr("contextTitle")}</legend>
-            {(["country", "level", "goal"] as const).map((k) => (
-              <label key={k}>
-                <span>{tr(k)}</span>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={ctx[k] ?? ""}
-                  onChange={(e) => setCtx({ ...ctx, [k]: e.target.value })}
-                />
-              </label>
-            ))}
-          </fieldset>
-
-          <button className="primary" disabled={!canAsk || busy} onClick={() => ask("baseline")}>
-            {busy ? tr("loading") : tr("ask")}
-          </button>
-        </section>
+      {route.screen === "perfil" && (
+        <ProfileScreen
+          a={current.a}
+          b={current.b}
+          onChange={(side, id) => {
+            const next = { ...current, [side]: id };
+            setProfiles({ a: next.a, b: next.b });
+            if (route.topic) setRoute({ ...route, ...next });
+          }}
+          onBack={() => go({ screen: "pregunta" })}
+          onCompare={() => at("cargando")}
+        />
       )}
 
-      {step === "baseline" && baseline && (
-        <section className="card">
-          <h2>{tr("answerTitle")}</h2>
-          {baseline.meta.illustrative && <p className="note">{tr("illustrative")}</p>}
-          <p className="answer">{baseline.text}</p>
-          <p className="counter">
-            {baseline.named === 0
-              ? tr("namedNone")
-              : baseline.named === 1
-                ? tr("namedOne")
-                : tr("named", { n: baseline.named })}
-          </p>
-          <ResourceList items={baseline.resources} lang={lang} />
-          <div className="actions">
-            <button className="primary" disabled={busy} onClick={() => ask("complete")}>
-              {busy ? tr("loading") : tr("askComplete")}
-            </button>
-            <button className="ghost" onClick={restart}>{tr("back")}</button>
-          </div>
-        </section>
+      {route.screen === "cargando" && (
+        <LoadingScreen question={comparison.question} a={profileById(current.a)} b={profileById(current.b)} />
       )}
 
-      {step === "complete" && baseline && complete && (
-        <section className="card">
-          <h2>{tr("completeTitle")}</h2>
-          {complete.meta.illustrative && <p className="note">{tr("illustrative")}</p>}
-          <p className="big" aria-label={`${baseline.named} → ${complete.named}`}>
-            {tr("counter", { a: baseline.named, b: complete.named })}
-          </p>
-          <p className="muted">
-            {tr("verifiedSummary", { v: complete.verified, u: complete.unverified })}
-          </p>
-          {complete.verified === 0 && <p className="note">{tr("reference")}</p>}
+      {route.screen === "resultados" && (
+        <ResultsScreen
+          c={comparison}
+          onShare={() => at("compartir")}
+          onPlan={() => at("plan")}
+          onInstitution={() => at("institucion")}
+          onRestart={() => {
+            setQuestion("");
+            go({ screen: "pregunta" });
+          }}
+        />
+      )}
 
-          <div className="cols">
-            <div>
-              <h3>{tr("before")}</h3>
-              <p className="answer">{baseline.text}</p>
-            </div>
-            <div>
-              <h3>{tr("after")}</h3>
-              <p className="answer">
-                {highlightSegments(
-                  complete.text,
-                  complete.resources
-                    .filter((r) => !baselineKeys.has(resourceKey(r)))
-                    .map((r) => r.evidence_quote),
-                ).map((s, i) => (s.mark ? <mark key={i}>{s.text}</mark> : <span key={i}>{s.text}</span>))}
-              </p>
-            </div>
-          </div>
+      {route.screen === "compartir" && <ShareScreen c={comparison} link={link} onBack={() => at("resultados")} />}
+      {route.screen === "plan" && <PlanScreen onBack={() => at("resultados")} />}
+      {route.screen === "institucion" && <InstitutionScreen onBack={() => at("resultados")} />}
 
-          <ResourceList items={complete.resources} lang={lang} isNew={(r) => !baselineKeys.has(resourceKey(r))} />
-
-          <details className="how">
-            <summary>{tr("howTitle")}</summary>
-            <p>{tr("howBody")}</p>
-          </details>
-
-          <button className="ghost" onClick={restart}>{tr("back")}</button>
-        </section>
+      {route.screen === "historial" && (
+        <HistoryScreen
+          entries={history}
+          onOpen={(e) => {
+            setQuestion(e.question);
+            setProfiles({ a: e.a, b: e.b });
+            go({ screen: "resultados", topic: e.topic, a: e.a, b: e.b });
+          }}
+          onClear={() => {
+            setHistory([]);
+            saveHistory(browserStore(), []);
+          }}
+          onBack={() => go({ screen: "inicio" })}
+        />
       )}
     </main>
-  );
-}
-
-function ResourceList({
-  items,
-  lang,
-  isNew,
-}: {
-  items: CheckedResource[];
-  lang: Lang;
-  isNew?: (r: CheckedResource) => boolean;
-}) {
-  if (items.length === 0) return null;
-  const label = (r: CheckedResource) =>
-    r.status === "verified"
-      ? t(lang, "statusVerified")
-      : r.status === "unverified"
-        ? t(lang, "statusUnverified")
-        : t(lang, "statusNotCheckable");
-  return (
-    <ul className="resources">
-      {items.map((r) => (
-        <li key={`${r.type}:${r.name}`}>
-          <span className="rname">{r.name}</span>
-          <span className="rtype">{r.type}</span>
-          {isNew?.(r) && <span className="badge">{t(lang, "newBadge")}</span>}
-          <span className={"status " + r.status}>
-            {r.status === "verified" ? "✓ " : r.status === "unverified" ? "? " : ""}
-            {label(r)}
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
