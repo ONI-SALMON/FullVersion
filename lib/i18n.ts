@@ -4,7 +4,7 @@ import type { Lang } from "./types";
 // no se publica texto de interfaz en hindi sin revisión de Srishti y Aayush.
 export const DICT = {
   es: {
-    appName: "Versión completa",
+    appName: "VarTheia",
     tagline: "Mira qué le faltó a la respuesta de una IA y pídela completa.",
     welcomeTitle: "Antes de empezar",
     welcomeLive:
@@ -52,7 +52,7 @@ export const DICT = {
     language: "Idioma",
   },
   en: {
-    appName: "Full version",
+    appName: "VarTheia",
     tagline: "See what an AI answer left out, then ask for the full one.",
     welcomeTitle: "Before you start",
     welcomeLive:

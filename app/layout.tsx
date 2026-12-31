@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Versión completa",
+  title: "VarTheia",
   description: "Mira qué le faltó a la respuesta de una IA y pídela completa.",
   robots: { index: false, follow: false },
 };
